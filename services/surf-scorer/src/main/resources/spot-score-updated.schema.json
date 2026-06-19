@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SpotScoreUpdatedEvent",
+  "type": "object",
+  "properties": {
+    "spotId": { "type": "string" },
+    "spotName": { "type": "string" },
+    "validTime": { "type": "string", "format": "date-time" },
+    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "idealFor": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] }
+    },
+    "reasons": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "required": ["spotId", "spotName", "validTime", "score", "idealFor"]
+}

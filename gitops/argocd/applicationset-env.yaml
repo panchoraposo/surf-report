@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: surf-report-env
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/panchoraposo/surf-report.git
+              revision: HEAD
+              directories:
+                - path: gitops/apps/*
+          - list:
+              elements:
+                - env: dev
+                - env: prod
+  template:
+    metadata:
+      name: surf-report-{{ .path.basename }}-{{ .env }}
+      labels:
+        app.kubernetes.io/part-of: surf-report
+        surf-report.env: "{{ .env }}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/panchoraposo/surf-report.git
+        targetRevision: HEAD
+        path: "{{ .path.path }}/overlays/{{ .env }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: surf-report-{{ .env }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+

@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ww3-ingestor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ww3-ingestor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ww3-ingestor
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/panchoraposo/surf-report/ww3-ingestor:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: surf-report-services-config
+                  key: kafkaBootstrapServers
+            - name: APICURIO_REGISTRY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: surf-report-services-config
+                  key: apicurioRegistryUrl
+          volumeMounts:
+            - name: surf-config
+              mountPath: /etc/surf-report
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: surf-config
+          configMap:
+            name: surf-report-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ww3-ingestor
+spec:
+  selector:
+    app.kubernetes.io/name: ww3-ingestor
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: ww3-ingestor
+spec:
+  to:
+    kind: Service
+    name: ww3-ingestor
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+

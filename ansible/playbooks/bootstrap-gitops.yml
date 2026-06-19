@@ -1,0 +1,41 @@
+- hosts: local
+  gather_facts: false
+  vars:
+    gitops_namespace: openshift-gitops
+    appset_manifest: "{{ playbook_dir }}/../../gitops/argocd/applicationset-env.yaml"
+    target_namespaces:
+      - surf-report-dev
+      - surf-report-prod
+  tasks:
+    - name: Apply ApplicationSet (OpenShift GitOps)
+      kubernetes.core.k8s:
+        state: present
+        namespace: "{{ gitops_namespace }}"
+        src: "{{ appset_manifest }}"
+
+    - name: Ensure target namespaces exist
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ item }}"
+      loop: "{{ target_namespaces }}"
+
+    - name: Create placeholder OpenAI secret
+      kubernetes.core.k8s:
+        state: present
+        namespace: "{{ item }}"
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: surf-openai
+          type: Opaque
+          stringData:
+            apiKey: "REPLACE_ME"
+            baseUrl: "https://api.openai.com/v1"
+            model: "gpt-4o-mini"
+      loop: "{{ target_namespaces }}"
+

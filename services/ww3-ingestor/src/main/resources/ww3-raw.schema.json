@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ww3RawForecastEvent",
+  "type": "object",
+  "properties": {
+    "source": { "type": "string" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "startTime": { "type": "string", "format": "date-time" },
+    "endTime": { "type": "string", "format": "date-time" },
+    "spot": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "preferredSwellDirDegMin": { "type": ["number", "null"] },
+        "preferredSwellDirDegMax": { "type": ["number", "null"] }
+      },
+      "required": ["id", "name", "lat", "lon"]
+    },
+    "gridLat": { "type": "number" },
+    "gridLon": { "type": "number" },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "validTime": { "type": "string", "format": "date-time" },
+          "Thgt": { "type": ["number", "null"] },
+          "Tper": { "type": ["number", "null"] },
+          "Tdir": { "type": ["number", "null"] },
+          "shgt": { "type": ["number", "null"] },
+          "sper": { "type": ["number", "null"] },
+          "sdir": { "type": ["number", "null"] },
+          "whgt": { "type": ["number", "null"] },
+          "wper": { "type": ["number", "null"] },
+          "wdir": { "type": ["number", "null"] }
+        },
+        "required": ["validTime"]
+      }
+    }
+  },
+  "required": ["source", "generatedAt", "startTime", "endTime", "spot", "gridLat", "gridLon", "points"]
+}

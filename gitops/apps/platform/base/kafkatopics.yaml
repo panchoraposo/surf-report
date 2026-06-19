@@ -1,0 +1,33 @@
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: forecast-ww3-raw
+  labels:
+    strimzi.io/cluster: surf-kafka
+spec:
+  topicName: forecast.ww3.raw
+  partitions: 3
+  replicas: 1
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: spot-score-updated
+  labels:
+    strimzi.io/cluster: surf-kafka
+spec:
+  topicName: spot.score.updated
+  partitions: 3
+  replicas: 1
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: forecast-db-cdc
+  labels:
+    strimzi.io/cluster: surf-kafka
+spec:
+  topicName: forecast.db.cdc
+  partitions: 3
+  replicas: 1
+

@@ -1,0 +1,22 @@
+**/target/
+**/.classpath
+**/.project
+**/.settings/
+**/.idea/
+**/*.iml
+**/.vscode/
+**/.DS_Store
+
+# Quarkus
+**/.quarkus/
+
+# Node
+**/node_modules/
+**/dist/
+**/.vite/
+**/.eslintcache
+
+# Env / secrets
+.env
+.env.*
+

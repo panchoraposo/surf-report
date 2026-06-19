@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: debezium-connector-config
+data:
+  connector.json: |
+    {
+      "name": "surfreport-postgres",
+      "config": {
+        "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+        "topic.prefix": "forecast.db.cdc",
+        "database.hostname": "surf-postgres",
+        "database.port": "5432",
+        "database.user": "${file:/kafka/connect-creds/username}",
+        "database.password": "${file:/kafka/connect-creds/password}",
+        "database.dbname": "${file:/kafka/connect-creds/database}",
+        "plugin.name": "pgoutput",
+        "publication.autocreate.mode": "filtered",
+        "slot.name": "surfreport_slot",
+        "schema.include.list": "public",
+        "table.include.list": "public.forecast_points,public.spot_scores,public.model_runs",
+        "heartbeat.interval.ms": "10000",
+        "tombstones.on.delete": "false"
+      }
+    }
+

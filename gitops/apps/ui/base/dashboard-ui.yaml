@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard-ui
+  labels:
+    app.kubernetes.io/name: dashboard-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dashboard-ui
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dashboard-ui
+    spec:
+      containers:
+        - name: ui
+          image: ghcr.io/panchoraposo/surf-report/dashboard-ui:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: VITE_API_BASE_URL
+              value: "https://forecast-api"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-ui
+spec:
+  selector:
+    app.kubernetes.io/name: dashboard-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: dashboard-ui
+spec:
+  to:
+    kind: Service
+    name: dashboard-ui
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+

@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - subscription.yaml
+  - registry.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: surf-report
+  app.kubernetes.io/name: apicurio-registry
+

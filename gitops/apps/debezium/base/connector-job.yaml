@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: debezium-register-connector
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      volumes:
+        - name: connector-config
+          configMap:
+            name: debezium-connector-config
+        - name: pg-creds
+          secret:
+            secretName: surf-postgres-auth
+      containers:
+        - name: register
+          image: curlimages/curl:8.7.1
+          imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: connector-config
+              mountPath: /config
+              readOnly: true
+            - name: pg-creds
+              mountPath: /kafka/connect-creds
+              readOnly: true
+          command:
+            - sh
+            - -c
+            - |
+              set -euo pipefail
+              echo "Waiting for Debezium Connect..."
+              for i in $(seq 1 60); do
+                if curl -fsS http://debezium-connect:8083/ >/dev/null; then
+                  break
+                fi
+                sleep 2
+              done
+              echo "Registering connector (idempotent)..."
+              curl -fsS http://debezium-connect:8083/connectors/surfreport-postgres >/dev/null && \
+                curl -fsS -X PUT -H 'Content-Type: application/json' --data-binary @/config/connector.json \
+                  http://debezium-connect:8083/connectors/surfreport-postgres/config >/dev/null || true
+              curl -fsS -X POST -H 'Content-Type: application/json' --data-binary @/config/connector.json \
+                http://debezium-connect:8083/connectors >/dev/null || true
+              echo "Done."
+

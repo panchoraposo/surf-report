@@ -1,0 +1,13 @@
+apiVersion: registry.apicur.io/v1
+kind: ApicurioRegistry
+metadata:
+  name: surf-registry
+spec:
+  configuration:
+    # For demo + event-driven schemas, kafkasql avoids a separate DB.
+    persistence: kafkasql
+    kafkasql:
+      bootstrapServers: "surf-kafka-kafka-bootstrap:9092"
+  deployment:
+    replicas: 1
+

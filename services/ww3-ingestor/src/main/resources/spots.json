@@ -1,0 +1,59 @@
+[
+  {
+    "id": "punta_de_lobos",
+    "name": "Punta de Lobos",
+    "lat": -34.430,
+    "lon": -72.000,
+    "preferredSwellDirDegMin": 210,
+    "preferredSwellDirDegMax": 320
+  },
+  {
+    "id": "la_puntilla",
+    "name": "La Puntilla (Pichilemu)",
+    "lat": -34.386,
+    "lon": -72.004,
+    "preferredSwellDirDegMin": 210,
+    "preferredSwellDirDegMax": 320
+  },
+  {
+    "id": "infiernillo",
+    "name": "Infiernillo (Pichilemu)",
+    "lat": -34.406,
+    "lon": -72.028,
+    "preferredSwellDirDegMin": 210,
+    "preferredSwellDirDegMax": 320
+  },
+  {
+    "id": "matanzas",
+    "name": "Matanzas",
+    "lat": -33.961,
+    "lon": -71.871,
+    "preferredSwellDirDegMin": 210,
+    "preferredSwellDirDegMax": 320
+  },
+  {
+    "id": "maitencillo",
+    "name": "Maitencillo",
+    "lat": -32.638,
+    "lon": -71.438,
+    "preferredSwellDirDegMin": 220,
+    "preferredSwellDirDegMax": 320
+  },
+  {
+    "id": "renaca",
+    "name": "Reñaca",
+    "lat": -32.963,
+    "lon": -71.550,
+    "preferredSwellDirDegMin": 230,
+    "preferredSwellDirDegMax": 330
+  },
+  {
+    "id": "totoralillo",
+    "name": "Totoralillo",
+    "lat": -30.074,
+    "lon": -71.393,
+    "preferredSwellDirDegMin": 240,
+    "preferredSwellDirDegMax": 340
+  }
+]
+

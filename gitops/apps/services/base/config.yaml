@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: surf-report-services-config
+data:
+  kafkaBootstrapServers: "surf-kafka-kafka-bootstrap:9092"
+  dbJdbcUrl: "jdbc:postgresql://surf-postgres:5432/surfreport"
+  forecastApiBaseUrl: "http://forecast-api:8080"
+  mcpServerUrl: "http://mcp-server:8084/mcp"
+  apicurioRegistryUrl: "http://surf-registry-service:8080/apis/registry/v3"
+
