@@ -132,6 +132,8 @@ export function SpotPage() {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<'timeline' | 'weekend'>('timeline')
   const [hours, setHours] = useState<number>(96)
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null)
 
   useEffect(() => {
     if (!spotId) return
@@ -169,6 +171,7 @@ export function SpotPage() {
         const c = await getSpotContext(spotId, hours)
         if (cancelled) return
         setContext(c)
+        if (!cancelled) setLastRefreshAt(Date.now())
       } catch (e: unknown) {
         if (cancelled) return
         setError(e instanceof Error ? e.message : String(e))
@@ -177,7 +180,12 @@ export function SpotPage() {
     return () => {
       cancelled = true
     }
-  }, [spotId, hours])
+  }, [spotId, hours, refreshTick])
+
+  useEffect(() => {
+    const t = setInterval(() => setRefreshTick((x) => x + 1), 5 * 60_000)
+    return () => clearInterval(t)
+  }, [])
 
   const timeZone = context?.timezone ?? 'America/Santiago'
   const fmtFullUi = useMemo(
@@ -308,7 +316,8 @@ export function SpotPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
         <button
           onClick={() => setTab('timeline')}
           className={
@@ -329,6 +338,24 @@ export function SpotPage() {
         >
           Fin de semana
         </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+          <button
+            onClick={() => setRefreshTick((x) => x + 1)}
+            className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 text-slate-100"
+          >
+            Refrescar
+          </button>
+          <div className="text-slate-400">
+            Auto-refresh: <span className="text-slate-200">5 min</span>
+            {lastRefreshAt ? (
+              <>
+                {' '}
+                · Última actualización: <span className="text-slate-200 tabular-nums">{new Date(lastRefreshAt).toLocaleString()}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <div className="glass rounded-2xl p-6">

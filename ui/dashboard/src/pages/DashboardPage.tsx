@@ -7,6 +7,8 @@ export function DashboardPage() {
   const [spots, setSpots] = useState<SpotSummary[] | null>(null)
   const [forecasts, setForecasts] = useState<Record<string, SpotForecastResponse>>({})
   const [error, setError] = useState<string | null>(null)
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -26,6 +28,8 @@ export function DashboardPage() {
     let cancelled = false
 
     ;(async () => {
+      setError(null)
+      setForecasts({})
       for (const spot of spots) {
         try {
           const f = await getSpotForecast(spot.id, 72)
@@ -37,12 +41,18 @@ export function DashboardPage() {
           return
         }
       }
+      if (!cancelled) setLastRefreshAt(Date.now())
     })()
 
     return () => {
       cancelled = true
     }
-  }, [spots])
+  }, [spots, refreshTick])
+
+  useEffect(() => {
+    const t = setInterval(() => setRefreshTick((x) => x + 1), 5 * 60_000)
+    return () => clearInterval(t)
+  }, [])
 
   const cards = useMemo(() => {
     if (!spots) return []
@@ -61,6 +71,23 @@ export function DashboardPage() {
             Dashboard para demo en OpenShift: WW3→Kafka→Quarkus→Postgres (+ scoring). Esta vista calcula un score heurístico
             desde el forecast (MVP).
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-300">
+            <button
+              onClick={() => setRefreshTick((x) => x + 1)}
+              className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 text-slate-100"
+            >
+              Refrescar
+            </button>
+            <div className="text-slate-400">
+              Auto-refresh: <span className="text-slate-200">5 min</span>
+              {lastRefreshAt ? (
+                <>
+                  {' '}
+                  · Última actualización: <span className="text-slate-200 tabular-nums">{new Date(lastRefreshAt).toLocaleString()}</span>
+                </>
+              ) : null}
+            </div>
+          </div>
         </div>
         <div className="hidden md:block text-right text-sm text-slate-300">
           <div>API</div>
