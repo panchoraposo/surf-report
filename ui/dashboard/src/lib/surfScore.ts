@@ -146,6 +146,62 @@ function powerPenaltyHeuristic(powerKwPerM: number | null, goodMinPowerKwPerM: n
   return deficit * 0.15
 }
 
+export const HEADLINE_WINDOW_HOURS = 36
+export const HEADLINE_SCORE_LABEL = 'Máximo con luz (próx. 36 h)'
+
+export type DaylightDay = { date: string; sunrise: string; sunset: string }
+
+export function pointsInHeadlineWindow(
+  points: ForecastPoint[],
+  daylightDays: DaylightDay[] | undefined,
+  timeZone: string,
+  now = Date.now(),
+): ForecastPoint[] {
+  const until = now + HEADLINE_WINDOW_HOURS * 3_600_000
+  const byDate = new Map<string, { sunrise: number; sunset: number }>()
+  for (const day of daylightDays ?? []) {
+    const sunrise = Date.parse(day.sunrise)
+    const sunset = Date.parse(day.sunset)
+    if (Number.isFinite(sunrise) && Number.isFinite(sunset)) {
+      byDate.set(day.date, { sunrise: sunrise + 20 * 60_000, sunset: sunset - 20 * 60_000 })
+    }
+  }
+
+  return points.filter((point) => {
+    const ts = new Date(point.validTime).getTime()
+    if (!Number.isFinite(ts) || ts > until || ts < now - 3_600_000) return false
+    return isDaylight(ts, byDate, timeZone)
+  })
+}
+
+export function headlineWindow(
+  spot: SpotSummary,
+  points: ForecastPoint[],
+  daylightDays: DaylightDay[] | undefined,
+  timeZone: string,
+  now = Date.now(),
+) {
+  const slice = pointsInHeadlineWindow(points, daylightDays, timeZone, now)
+  return bestWindow(spot, slice, Math.max(slice.length, 1))
+}
+
+function isDaylight(ts: number, byDate: Map<string, { sunrise: number; sunset: number }>, timeZone: string) {
+  const day = byDate.get(dateKeyInTimeZone(ts, timeZone))
+  if (day) return ts >= day.sunrise && ts <= day.sunset
+  const hour = hourInTimeZone(ts, timeZone)
+  return hour >= 7 && hour <= 19
+}
+
+function hourInTimeZone(ts: number, timeZone: string) {
+  const hour = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hour12: false }).format(new Date(ts))
+  const parsed = Number.parseInt(hour, 10)
+  return Number.isFinite(parsed) ? parsed : new Date(ts).getHours()
+}
+
+function dateKeyInTimeZone(ts: number, timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts))
+}
+
 export function isSurfable(score: number) {
   return score >= 60
 }

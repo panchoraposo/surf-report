@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import type { SpotForecastResponse, SpotSummary } from '../lib/types'
-import { bestWindow, bestWindowForLevel } from '../lib/surfScore'
+import type { SpotContextResponse, SpotForecastResponse, SpotSummary } from '../lib/types'
+import { HEADLINE_SCORE_LABEL, bestWindowForLevel, headlineWindow, pointsInHeadlineWindow } from '../lib/surfScore'
 import { Compass, Timer, Waves, Zap } from 'lucide-react'
 
 function fmt(n: number | null | undefined, digits = 1) {
@@ -22,13 +22,21 @@ function degToArrow(deg: number | null | undefined) {
   return arrows[(idx + 8) % 8]
 }
 
-export function SpotCard(props: { spot: SpotSummary; forecast: SpotForecastResponse | null }) {
-  const { spot, forecast } = props
+export function SpotCard(props: {
+  spot: SpotSummary
+  forecast: SpotForecastResponse | null
+  context?: SpotContextResponse | null
+}) {
+  const { spot, forecast, context } = props
   const forecastReady = forecast != null
-  const best = forecast ? bestWindow(spot, forecast.points, 24) : null
-  const bestBeginner = forecast ? bestWindowForLevel(spot, forecast.points, 'beginner', 36) : null
-  const bestIntermediate = forecast ? bestWindowForLevel(spot, forecast.points, 'intermediate', 36) : null
-  const bestAdvanced = forecast ? bestWindowForLevel(spot, forecast.points, 'advanced', 36) : null
+  const timeZone = context?.timezone ?? 'America/Santiago'
+  const windowPoints = forecast
+    ? pointsInHeadlineWindow(forecast.points, context?.daylight?.days, timeZone)
+    : []
+  const best = forecast ? headlineWindow(spot, forecast.points, context?.daylight?.days, timeZone) : null
+  const bestBeginner = forecast ? bestWindowForLevel(spot, windowPoints, 'beginner', windowPoints.length) : null
+  const bestIntermediate = forecast ? bestWindowForLevel(spot, windowPoints, 'intermediate', windowPoints.length) : null
+  const bestAdvanced = forecast ? bestWindowForLevel(spot, windowPoints, 'advanced', windowPoints.length) : null
   const p = best?.p ?? forecast?.points?.[0] ?? null
   const score = best?.s ?? null
   const power = (p?.swellPowerKwPerM ?? p?.wavePowerKwPerM) ?? null
@@ -42,6 +50,7 @@ export function SpotCard(props: { spot: SpotSummary; forecast: SpotForecastRespo
             <div className="text-xs text-slate-400">{spot.id}</div>
           </div>
           <div className="text-right">
+            <div className="text-[11px] text-slate-400">{HEADLINE_SCORE_LABEL}</div>
             <div className="text-2xl font-bold tabular-nums">{score ? score.score : '—'}</div>
             <div className="text-xs text-slate-400">{score ? score.label : forecastReady ? 'Sin datos' : 'Cargando…'}</div>
           </div>
@@ -79,7 +88,7 @@ export function SpotCard(props: { spot: SpotSummary; forecast: SpotForecastRespo
         </div>
 
         <div className="mt-4 text-xs text-slate-400">
-          Mejor ventana (próx. 24h):{' '}
+          Hora de ese puntaje:{' '}
           <span className="text-slate-200">
             {best ? new Date(best.p.validTime).toLocaleString() : '—'}
           </span>

@@ -8,6 +8,8 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
+import java.util.stream.Collectors;
+
 @ApplicationScoped
 public class SpotSeeder {
 
@@ -20,10 +22,12 @@ public class SpotSeeder {
     Upserts upserts;
 
     void onStart(@Observes StartupEvent ev) {
-        for (Spot s : catalog.loadSpots()) {
+        var spots = catalog.loadSpots();
+        for (Spot s : spots) {
             upserts.upsertSpot(s);
         }
-        LOG.info("Seeded spots catalog into database");
+        int removed = upserts.deleteSpotsExcept(spots.stream().map(Spot::id).collect(Collectors.toSet()));
+        LOG.infof("Seeded spots catalog into database (removed=%d)", removed);
     }
 }
 

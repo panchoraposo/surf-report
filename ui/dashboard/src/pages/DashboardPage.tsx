@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { API_BASE, listSpots, getSpotForecast } from '../lib/api'
-import type { SpotForecastResponse, SpotSummary } from '../lib/types'
+import { API_BASE, getSpotContext, getSpotForecast, listSpots } from '../lib/api'
+import type { SpotContextResponse, SpotForecastResponse, SpotSummary } from '../lib/types'
 import { SpotCard } from '../components/SpotCard'
 
 export function DashboardPage() {
   const [spots, setSpots] = useState<SpotSummary[] | null>(null)
   const [forecasts, setForecasts] = useState<Record<string, SpotForecastResponse>>({})
+  const [contexts, setContexts] = useState<Record<string, SpotContextResponse>>({})
   const [error, setError] = useState<string | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
   const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null)
@@ -32,12 +33,16 @@ export function DashboardPage() {
       const results = await Promise.all(
         spots.map(async (spot) => {
           try {
-            const forecast = await getSpotForecast(spot.id, 72)
-            return { id: spot.id, forecast, error: null as string | null }
+            const [forecast, context] = await Promise.all([
+              getSpotForecast(spot.id, 72),
+              getSpotContext(spot.id, 48).catch(() => null),
+            ])
+            return { id: spot.id, forecast, context, error: null as string | null }
           } catch (e: unknown) {
             return {
               id: spot.id,
               forecast: null,
+              context: null,
               error: e instanceof Error ? e.message : String(e),
             }
           }
@@ -48,6 +53,13 @@ export function DashboardPage() {
         const next = { ...prev }
         for (const result of results) {
           if (result.forecast) next[result.id] = result.forecast
+        }
+        return next
+      })
+      setContexts((prev) => {
+        const next = { ...prev }
+        for (const result of results) {
+          if (result.context) next[result.id] = result.context
         }
         return next
       })
@@ -71,8 +83,9 @@ export function DashboardPage() {
     return spots.map((s) => ({
       spot: s,
       forecast: forecasts[s.id] ?? null,
+      context: contexts[s.id] ?? null,
     }))
-  }, [spots, forecasts])
+  }, [spots, forecasts, contexts])
 
   return (
     <div>
@@ -121,7 +134,7 @@ export function DashboardPage() {
       {spots && (
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
           {cards.map((c) => (
-            <SpotCard key={c.spot.id} spot={c.spot} forecast={c.forecast} />
+            <SpotCard key={c.spot.id} spot={c.spot} forecast={c.forecast} context={c.context} />
           ))}
         </div>
       )}

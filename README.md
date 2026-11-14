@@ -1,6 +1,6 @@
 # Surf Report (Chile) — OpenShift GitOps Demo
 
-Surf forecast dashboard for Chilean spots (MVP: **Punta de Lobos, La Puntilla, Infiernillo, Matanzas, Maitencillo, Reñaca, Totoralillo**), designed to be installed on **OpenShift 4.20+** via **OpenShift GitOps (Argo CD)** and (optionally) **Ansible**.
+Surf forecast dashboard for Chilean spots (MVP: **Punta de Lobos, La Puntilla, Infiernillo**), designed to be installed on **OpenShift 4.20+** via **OpenShift GitOps (Argo CD)** and (optionally) **Ansible**.
 
 This repo is meant to be a **live demo**: event-driven ingestion → persistence → scoring → modern UI, plus an optional LLM-based chatbot.
 

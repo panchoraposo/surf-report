@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getSpotContext, getSpotForecast, getSpotWeekends, listSpots } from '../lib/api'
 import type { SpotContextResponse, SpotForecastResponse, SpotSummary, WeekendForecastResponse } from '../lib/types'
-import { bestWindow, bestWindowForLevel, scorePoint, surfableWindows } from '../lib/surfScore'
+import { HEADLINE_SCORE_LABEL, bestWindowForLevel, headlineWindow, pointsInHeadlineWindow, scorePoint, surfableWindows } from '../lib/surfScore'
 import { Area, AreaChart, CartesianGrid, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { WeekendForecast } from '../components/WeekendForecast'
 
@@ -254,18 +254,26 @@ export function SpotPage() {
   }, [dayPoints, fmtFullUi, spot])
 
   const best = useMemo(() => {
-    if (!spot || !dayPoints.length) return null
-    return bestWindow(spot, dayPoints, 36)
-  }, [spot, dayPoints])
+    if (!spot || !forecast) return null
+    return headlineWindow(spot, forecast.points, context?.daylight?.days, timeZone)
+  }, [spot, forecast, context, timeZone])
+
+  const headlineTimes = useMemo(() => {
+    if (!forecast) return new Set<number>()
+    return new Set(
+      pointsInHeadlineWindow(forecast.points, context?.daylight?.days, timeZone).map((p) => new Date(p.validTime).getTime()),
+    )
+  }, [forecast, context, timeZone])
 
   const bestByLevel = useMemo(() => {
-    if (!spot || !dayPoints.length) return null
+    if (!spot || !forecast) return null
+    const windowPoints = pointsInHeadlineWindow(forecast.points, context?.daylight?.days, timeZone)
     return {
-      beginner: bestWindowForLevel(spot, dayPoints, 'beginner', 72),
-      intermediate: bestWindowForLevel(spot, dayPoints, 'intermediate', 72),
-      advanced: bestWindowForLevel(spot, dayPoints, 'advanced', 72),
+      beginner: bestWindowForLevel(spot, windowPoints, 'beginner', windowPoints.length),
+      intermediate: bestWindowForLevel(spot, windowPoints, 'intermediate', windowPoints.length),
+      advanced: bestWindowForLevel(spot, windowPoints, 'advanced', windowPoints.length),
     }
-  }, [spot, dayPoints])
+  }, [spot, forecast, context, timeZone])
 
   const surfWindows = useMemo(() => {
     if (!spot || !dayPoints.length) return []
@@ -285,9 +293,9 @@ export function SpotPage() {
   }, [context, series])
 
   const bestTimesForChart = useMemo(() => {
-    // Top 3 mejores "horarios" dentro de las horas diurnas mostradas
+    // Top 3 dentro de la misma ventana que el puntaje del encabezado.
     return series
-      .filter((r) => typeof r.score === 'number' && Number.isFinite(r.score))
+      .filter((r) => headlineTimes.has(r.ts) && typeof r.score === 'number' && Number.isFinite(r.score))
       .sort((a, b) => (b.score as number) - (a.score as number))
       .slice(0, 3)
       .map((r, i) => ({
@@ -297,7 +305,7 @@ export function SpotPage() {
         thgt: r.thgt as number | null | undefined,
         label: r.tLabelFull as string | null | undefined,
       }))
-  }, [series])
+  }, [series, headlineTimes])
 
   const maxAvailableHours = forecast?.points?.length ?? 0
 
@@ -379,7 +387,8 @@ export function SpotPage() {
           </div>
           <div className="text-right">
             <div className="text-xs text-slate-400">
-              Puntaje máximo (próx. 36h){best?.p?.validTime ? ` · ${fmtFullUi.format(new Date(best.p.validTime))}` : ''}
+              {HEADLINE_SCORE_LABEL}
+              {best?.p?.validTime ? ` · ${fmtFullUi.format(new Date(best.p.validTime))}` : ''}
             </div>
             <div className="mt-1 text-lg font-semibold">{best ? best.s.label : '—'}</div>
             <div className="text-3xl font-bold tabular-nums">{best ? best.s.score : '—'}</div>
@@ -497,7 +506,7 @@ export function SpotPage() {
                   key={`best-chip-${b.rank}-${String(b.ts)}`}
                   className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-100"
                 >
-                  <span className="font-semibold">Top {b.rank}</span>{' '}
+                  <span className="font-semibold">36 h · {b.rank}</span>{' '}
                   <span className="tabular-nums">{b.label ?? fmtFullUi.format(new Date(b.ts))}</span>{' '}
                   <span className="text-emerald-200/80">({b.score})</span>
                 </div>

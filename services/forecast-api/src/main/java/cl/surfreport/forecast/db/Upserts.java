@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 @ApplicationScoped
@@ -73,6 +74,22 @@ public class Upserts {
                 .setParameter(18, s.tideNotes())
                 .setParameter(19, s.windNotes())
                 .executeUpdate();
+    }
+
+    @Transactional
+    public int deleteSpotsExcept(Collection<String> keepIds) {
+        if (keepIds == null || keepIds.isEmpty()) return 0;
+        @SuppressWarnings("unchecked")
+        List<String> existing = em.createNativeQuery("select id from spots").getResultList();
+        int removed = 0;
+        for (String id : existing) {
+            if (keepIds.contains(id)) continue;
+            em.createNativeQuery("delete from spots where id = ?1")
+                    .setParameter(1, id)
+                    .executeUpdate();
+            removed++;
+        }
+        return removed;
     }
 
     @Transactional

@@ -34,46 +34,5 @@ data:
         "preferredSwellDirDegMax": 320,
         "preferredTide": "mid_high",
         "tideNotes": "Infiernillo es más técnico: prioriza marea media/alta y evita bajamar si está muy seco."
-      },
-      {
-        "id": "matanzas",
-        "name": "Matanzas",
-        "lat": -33.961,
-        "lon": -71.871,
-        "preferredSwellDirDegMin": 210,
-        "preferredSwellDirDegMax": 320,
-        "preferredTide": "mid",
-        "tideNotes": "Matanzas suele agradecer marea media; ojo con viento, que es el factor que más castiga la calidad."
-      },
-      {
-        "id": "maitencillo",
-        "name": "Maitencillo",
-        "lat": -32.638,
-        "lon": -71.438,
-        "preferredSwellDirDegMin": 220,
-        "preferredSwellDirDegMax": 320,
-        "preferredTide": "mid_high",
-        "tideNotes": "Maitencillo suele ser más amigable con marea media/alta; en bajamar puede quedar más plano."
-      },
-      {
-        "id": "renaca",
-        "name": "Reñaca",
-        "lat": -32.963,
-        "lon": -71.550,
-        "preferredSwellDirDegMin": 230,
-        "preferredSwellDirDegMax": 330,
-        "preferredTide": "mid",
-        "tideNotes": "Reñaca (beachbreak) suele rendir con marea media; evita extremos si está muy grande."
-      },
-      {
-        "id": "totoralillo",
-        "name": "Totoralillo",
-        "lat": -30.074,
-        "lon": -71.393,
-        "preferredSwellDirDegMin": 240,
-        "preferredSwellDirDegMax": 340,
-        "preferredTide": "mid_high",
-        "tideNotes": "Totoralillo suele funcionar con marea media; si está chico, la marea alta ayuda a tener más agua."
       }
     ]
-
