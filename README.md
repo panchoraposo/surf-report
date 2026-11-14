@@ -38,9 +38,18 @@ This repo is meant to be a **live demo**: event-driven ingestion → persistence
 
 ## Local demo (run it end-to-end)
 ### Prerequisites
-- **Java 21+**, **Maven**, **Node 20+**, **Docker** (for Ollama and/or Dev Services containers).
+- **Java 21+**, **Maven**, **Node 20+**, **Docker or Podman** (for Dev Services: Kafka/Postgres/Apicurio).
 
-### 1) Start the UI
+### Quick start (recommended)
+Picks free ports so it does not clash with other local apps on `8080`/`5173`:
+
+```bash
+./scripts/run-local.sh
+```
+
+Then open the UI URL printed by the script. Stop with Ctrl+C or `./scripts/run-local.sh stop`.
+
+### 1) Start the UI (manual)
 ```bash
 cd ui/dashboard
 npm install

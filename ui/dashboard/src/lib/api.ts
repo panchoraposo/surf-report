@@ -1,7 +1,7 @@
 import { fetchJson } from './http'
 import type { SpotContextResponse, SpotForecastResponse, SpotSummary, WeekendForecastResponse } from './types'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090'
 
 export function listSpots(): Promise<SpotSummary[]> {
   return fetchJson<SpotSummary[]>(`${API_BASE}/api/spots`)

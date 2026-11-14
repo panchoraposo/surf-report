@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { listSpots, getSpotForecast } from '../lib/api'
+import { API_BASE, listSpots, getSpotForecast } from '../lib/api'
 import type { SpotForecastResponse, SpotSummary } from '../lib/types'
 import { SpotCard } from '../components/SpotCard'
 
@@ -29,19 +29,31 @@ export function DashboardPage() {
 
     ;(async () => {
       setError(null)
-      setForecasts({})
-      for (const spot of spots) {
-        try {
-          const f = await getSpotForecast(spot.id, 72)
-          if (cancelled) return
-          setForecasts((prev) => ({ ...prev, [spot.id]: f }))
-        } catch (e: unknown) {
-          if (cancelled) return
-          setError(e instanceof Error ? e.message : String(e))
-          return
+      const results = await Promise.all(
+        spots.map(async (spot) => {
+          try {
+            const forecast = await getSpotForecast(spot.id, 72)
+            return { id: spot.id, forecast, error: null as string | null }
+          } catch (e: unknown) {
+            return {
+              id: spot.id,
+              forecast: null,
+              error: e instanceof Error ? e.message : String(e),
+            }
+          }
+        }),
+      )
+      if (cancelled) return
+      setForecasts((prev) => {
+        const next = { ...prev }
+        for (const result of results) {
+          if (result.forecast) next[result.id] = result.forecast
         }
-      }
-      if (!cancelled) setLastRefreshAt(Date.now())
+        return next
+      })
+      const failed = results.filter((result) => result.error)
+      setError(failed.length ? failed.map((result) => `${result.id}: ${result.error}`).join(' · ') : null)
+      if (results.some((result) => result.forecast)) setLastRefreshAt(Date.now())
     })()
 
     return () => {
@@ -91,7 +103,7 @@ export function DashboardPage() {
         </div>
         <div className="hidden md:block text-right text-sm text-slate-300">
           <div>API</div>
-          <div className="text-slate-100 font-semibold">{import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'}</div>
+          <div className="text-slate-100 font-semibold">{API_BASE}</div>
         </div>
       </div>
 

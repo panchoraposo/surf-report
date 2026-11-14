@@ -87,7 +87,7 @@ public class ScoreConsumer {
             out.send(new SpotScoreUpdatedEvent(
                     spotId,
                     prefs.name(),
-                    t,
+                    t.toString(),
                     r.score0to100(),
                     r.idealFor(),
                     mapper.readTree(r.reasonsJson())
@@ -128,7 +128,7 @@ public class ScoreConsumer {
         out.send(new SpotScoreUpdatedEvent(
                 spotId,
                 prefs.name(),
-                validTime,
+                validTime.toString(),
                 r.score0to100(),
                 r.idealFor(),
                 mapper.readTree(r.reasonsJson())

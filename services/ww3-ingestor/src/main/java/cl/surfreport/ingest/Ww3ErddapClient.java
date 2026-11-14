@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class Ww3ErddapClient {
 
     private static final DateTimeFormatter ERDDAP_TIME = DateTimeFormatter.ISO_INSTANT;
+    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(30);
     private static final java.util.regex.Pattern AXIS_MAX = java.util.regex.Pattern.compile(
             "axis maximum=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z)(?: \\(and even ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z)\\))?"
     );
@@ -38,6 +40,20 @@ public class Ww3ErddapClient {
     ObjectMapper mapper;
 
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    private String baseUrlJson() {
+        String b = baseUrl == null ? "" : baseUrl.trim();
+        int q = b.indexOf('?');
+        if (q >= 0) b = b.substring(0, q);
+        if (b.endsWith("/")) b = b.substring(0, b.length() - 1);
+
+        // Allow configuring the dataset without specifying an output format.
+        // ERDDAP GridDAP JSON requires a ".json" extension:
+        //   .../erddap/griddap/<datasetId>.json?var[...]
+        if (b.endsWith(".html")) b = b.substring(0, b.length() - 5) + ".json";
+        if (!b.endsWith(".json")) b = b + ".json";
+        return b;
+    }
 
     public Ww3PointForecast fetchPointForecast(double lat, double lon, Instant start, Instant end) {
         try {
@@ -101,11 +117,12 @@ public class Ww3ErddapClient {
         }
 
         String query = String.join(",", varExprs);
-        URI uri = URI.create(baseUrl + "?" + query);
+        URI uri = URI.create(baseUrlJson() + "?" + query);
 
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(uri)
                 .header("Accept", "application/json")
+                .timeout(HTTP_TIMEOUT)
                 .GET()
                 .build();
 
@@ -196,12 +213,13 @@ public class Ww3ErddapClient {
                 "[(" + latMin + "):1:(" + latMax + ")]" +
                 "[(" + lonMin + "):1:(" + lonMax + ")]";
 
-        URI uri = URI.create(baseUrl + "?" + query);
+        URI uri = URI.create(baseUrlJson() + "?" + query);
 
         try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(uri)
                     .header("Accept", "application/json")
+                    .timeout(HTTP_TIMEOUT)
                     .GET()
                     .build();
 

@@ -24,6 +24,7 @@ function degToArrow(deg: number | null | undefined) {
 
 export function SpotCard(props: { spot: SpotSummary; forecast: SpotForecastResponse | null }) {
   const { spot, forecast } = props
+  const forecastReady = forecast != null
   const best = forecast ? bestWindow(spot, forecast.points, 24) : null
   const bestBeginner = forecast ? bestWindowForLevel(spot, forecast.points, 'beginner', 36) : null
   const bestIntermediate = forecast ? bestWindowForLevel(spot, forecast.points, 'intermediate', 36) : null
@@ -42,7 +43,7 @@ export function SpotCard(props: { spot: SpotSummary; forecast: SpotForecastRespo
           </div>
           <div className="text-right">
             <div className="text-2xl font-bold tabular-nums">{score ? score.score : '—'}</div>
-            <div className="text-xs text-slate-400">{score ? score.label : 'Cargando…'}</div>
+            <div className="text-xs text-slate-400">{score ? score.label : forecastReady ? 'Sin datos' : 'Cargando…'}</div>
           </div>
         </div>
 

@@ -13,9 +13,31 @@ This document is a more detailed (and copy/paste friendly) guide for running the
 - Java 21+
 - Maven
 - Node 20+
-- Docker (recommended)
+- Docker or Podman (recommended)
 
-### Start the UI
+### Quick start (recommended)
+This avoids port clashes with other local apps (Camel/Quarkus on `8080`, Vite on `5173`):
+
+```bash
+./scripts/run-local.sh
+```
+
+The script:
+- binds the API/ingestor/scorer/UI to free ports in the `18080+` / `15173+` range
+- starts `forecast-api` first (shared Kafka + Registry + Postgres)
+- points `ww3-ingestor` and `surf-scorer` at that Kafka/Registry
+- starts the UI with `VITE_API_BASE_URL` set to the API port
+- triggers `POST /ingest/now`
+
+Stop with Ctrl+C or:
+
+```bash
+./scripts/run-local.sh stop
+```
+
+Background mode: `./scripts/run-local.sh start --detach`
+
+### Start the UI (manual)
 ```bash
 cd ui/dashboard
 npm install

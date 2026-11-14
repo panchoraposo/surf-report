@@ -20,3 +20,6 @@
 .env
 .env.*
 
+# Local run script state
+.local-run/
+

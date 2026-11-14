@@ -22,14 +22,20 @@ public class Ww3IngestService {
     @ConfigProperty(name = "surfreport.ww3.horizonHours")
     int horizonHours;
 
-    @ConfigProperty(name = "surfreport.spots.includeIds", defaultValue = "")
+    @ConfigProperty(name = "surfreport.spots.includeIds", defaultValue = "all")
     String includeIds;
 
     @Inject
     SpotCatalog spotCatalog;
 
+    @ConfigProperty(name = "surfreport.ww3.openMeteoFallback", defaultValue = "true")
+    boolean openMeteoFallback;
+
     @Inject
     Ww3ErddapClient erddap;
+
+    @Inject
+    OpenMeteoMarineClient openMeteo;
 
     @Channel("forecast-ww3-raw")
     Emitter<Ww3RawForecastEvent> out;
@@ -47,16 +53,16 @@ public class Ww3IngestService {
 
         for (Spot spot : spots) {
             try {
-                Ww3PointForecast pf = erddap.fetchPointForecast(spot.lat(), spot.lon(), start, end);
+                FetchResult fetched = fetchForecast(spot, start, end);
                 Ww3RawForecastEvent event = new Ww3RawForecastEvent(
-                        "WW3_ERDDAP_WaveWatch_2026",
+                        fetched.source(),
                         now.toString(),
                         start.toString(),
                         end.toString(),
                         spot,
-                        pf.gridLat(),
-                        pf.gridLon(),
-                        pf.points()
+                        fetched.forecast().gridLat(),
+                        fetched.forecast().gridLon(),
+                        fetched.forecast().points()
                 );
                 out.send(event);
                 published++;
@@ -70,10 +76,42 @@ public class Ww3IngestService {
         return new IngestResult(now.toString(), spots.size(), published, errors);
     }
 
+    private FetchResult fetchForecast(Spot spot, Instant start, Instant end) {
+        Exception erddapError = null;
+        try {
+            Ww3PointForecast erddapForecast = erddap.fetchPointForecast(spot.lat(), spot.lon(), start, end);
+            if (hasUsableWaves(erddapForecast)) {
+                return new FetchResult("WW3_ERDDAP", erddapForecast);
+            }
+            erddapError = new IllegalStateException("ERDDAP returned no usable wave heights");
+            LOG.warnf("ERDDAP returned no usable waves for %s; falling back to Open-Meteo Marine", spot.id());
+        } catch (Exception e) {
+            erddapError = e;
+            LOG.warnf(e, "ERDDAP unavailable for %s; falling back to Open-Meteo Marine", spot.id());
+        }
+        if (!openMeteoFallback) {
+            if (erddapError instanceof RuntimeException re) throw re;
+            throw new IllegalStateException("ERDDAP forecast unusable for " + spot.id(), erddapError);
+        }
+        return new FetchResult("OPEN_METEO_MARINE", openMeteo.fetchPointForecast(spot.lat(), spot.lon(), start, end));
+    }
+
+    static boolean hasUsableWaves(Ww3PointForecast forecast) {
+        if (forecast == null || forecast.points() == null) return false;
+        int usable = 0;
+        for (Ww3ForecastPoint p : forecast.points()) {
+            if (p.Thgt() != null || p.shgt() != null) usable++;
+            if (usable >= 3) return true;
+        }
+        return false;
+    }
+
+    private record FetchResult(String source, Ww3PointForecast forecast) {}
+
     private static Set<String> parseIncludeIds(String raw) {
         if (raw == null) return Set.of();
         String s = raw.trim();
-        if (s.isEmpty()) return Set.of();
+        if (s.isEmpty() || s.equalsIgnoreCase("all") || s.equals("*")) return Set.of();
         return java.util.Arrays.stream(s.split(","))
                 .map(String::trim)
                 .filter(x -> !x.isEmpty())
